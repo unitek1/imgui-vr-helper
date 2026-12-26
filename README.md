@@ -24,6 +24,12 @@ the mod author.
 - All binds are rebindable in the settings, saved to
   `Data/SKSE/Plugins/ImGuiVRHelper.toml`.
 
+If trigger clicks stick or go missing, enable `usePhysicalTriggerInput` in
+`ImGuiVRHelper.toml` or under Settings > Interaction. This polls OpenVR for the
+focused client only. Release the trigger after opening a menu, then press it
+while pointing at the panel. Set `enablePokeClick = false` to disable direct
+touch clicks independently. By default polling is off and touch clicks are on.
+
 ### Reporting "I can't see the menu"
 
 Press **Shift+F8** in game. That writes

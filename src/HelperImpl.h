@@ -12,6 +12,7 @@
 #include "ImGuiVRHelperAPI.h"
 #include "internal/InputLeases.h"
 #include "internal/MenuChords.h"
+#include "internal/PhysicalTrigger.h"
 
 namespace ImGuiVRHelper
 {
@@ -390,6 +391,8 @@ namespace ImGuiVRHelper
 		// changes mid-hold can no longer strand a half-delivered press/release
 		// pair (the "clicks stop registering after grip-move" class).
 		InputLeases::Table m_leases;
+		uint32_t m_triggerFocus = 0;
+		PhysicalTrigger m_triggers[2];
 		bool m_prevLeftHanded = false;  ///< for detecting the handedness-flip Reset() edge
 		// Mirror of m_leases.StrippedBits() for DiagnosticsJson() (devbench's listener
 		// thread): m_leases itself is plain (non-atomic) state mutated only from
