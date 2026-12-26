@@ -23,6 +23,9 @@ the mod author.
   toggle under Settings > Interaction.)
 - All binds are rebindable in the settings, saved to
   `Data/SKSE/Plugins/ImGuiVRHelper.toml`.
+- For missed or stuck clicks, set `usePhysicalTriggerInput = true` to poll
+  OpenVR for the focused menu. Set `enablePokeClick = false` to disable touch
+  clicks separately. Both options are under Settings > Interaction.
 
 ### Reporting "I can't see the menu"
 

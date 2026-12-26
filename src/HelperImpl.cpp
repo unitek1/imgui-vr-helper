@@ -37,6 +37,7 @@
 #include <filesystem>
 #include <format>
 #include <random>
+#include <utility>
 
 namespace
 {
@@ -1239,7 +1240,7 @@ namespace ImGuiVRHelper
 			overlayState.wandState.isIntersecting = false;
 		}
 
-		UpdatePokeContact(overlayState.wandState.isIntersecting.load(std::memory_order_relaxed),
+		UpdatePokeContact(s.enablePokeClick && overlayState.wandState.isIntersecting.load(std::memory_order_relaxed),
 			overlayState.wandState.depthMeters.load(std::memory_order_relaxed));
 	}
 
@@ -1777,6 +1778,11 @@ namespace ImGuiVRHelper
 			suppressForwarding = (dragging && !clientRequestedDrag) || m_dragInputSettling;
 		}
 
+		const auto& overlay = Overlay::State::GetSingleton();
+		const auto triggerFocus = overlay.settings.usePhysicalTriggerInput && !overlay.debugPointer.active ? focused : 0u;
+		if (std::exchange(m_triggerFocus, triggerFocus) != triggerFocus)
+			m_triggers[0] = m_triggers[1] = {};
+
 		for (const auto& sn : snapshot) {
 			ImGuiVRHelperPluginAPI::Frame perClient = baseFrame;
 			if (sn.flags & ImGuiVRHelperPluginAPI::kClientFlag_HUDMode) {
@@ -1819,6 +1825,23 @@ namespace ImGuiVRHelper
 					h->trigger = h->grip = 0.0f;
 					h->stick_x = h->stick_y = h->pad_x = h->pad_y = 0.0f;
 				}
+			}
+
+			if (sn.id == triggerFocus && sn.on_frame) {
+				const Util::OpenVRContext vrContext;
+				const bool active = vrContext.IsValid() && vrContext.system->IsInputAvailable() && !recording && !maskInput &&
+				                    !suppressForwarding && !m_quickSelectActive && (!dragging || clientRequestedDrag);
+				const bool pokeRight = m_pokeContactPrimaryHand != Input::IsLeftHanded();
+				auto poll = [&](unsigned i, auto& hand, uint32_t stripped) {
+					vr::VRControllerState_t state{};
+					const bool valid = active && hand.haptic_token && !(stripped & ButtonSources::Trigger::bit) &&
+					                   vrContext.system->GetControllerState(hand.haptic_token - 1, &state, sizeof(state));
+					const bool down = (state.ulButtonPressed & vr::ButtonMaskFromId(vr::k_EButton_SteamVR_Trigger)) != 0;
+					const bool grip = (state.ulButtonPressed & vr::ButtonMaskFromId(vr::k_EButton_Grip)) != 0;
+					m_triggers[i].Update(hand, valid, down, wandHit && !grip, m_pokeContactLatched && pokeRight == (i == 1));
+				};
+				poll(0, perClient.left, stripLeft);
+				poll(1, perClient.right, stripRight);
 			}
 
 			if (suppressForwarding) {
